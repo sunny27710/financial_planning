@@ -1,9 +1,97 @@
+import { detectRoomItems } from './room-detector.js';
+
 const form = document.getElementById('inventoryForm');
 const submit = form.querySelector('button');
 const feedback = document.getElementById('inventoryStatus');
 const message = document.getElementById('inventoryMessage');
 const table = document.getElementById('inventoryTable');
 const rows = document.getElementById('inventoryRows');
+const takePhoto = document.getElementById('takePhoto');
+const choosePhoto = document.getElementById('choosePhoto');
+const scanPhoto = document.getElementById('scanPhoto');
+const cameraPhoto = document.getElementById('cameraPhoto');
+const roomPhoto = document.getElementById('roomPhoto');
+const photoStatus = document.getElementById('photoStatus');
+const photoReview = document.getElementById('photoReview');
+const photoPreview = document.getElementById('photoPreview');
+const photoResults = document.getElementById('photoResults');
+const photoItems = document.getElementById('photoItems');
+let photoUrl;
+
+function setPhotoStatus(text, error = false) {
+  photoStatus.textContent = text;
+  photoStatus.className = `inventory-feedback ${error ? 'down' : 'muted'}`;
+}
+
+async function selectPhoto(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  scanPhoto.disabled = true;
+  photoReview.hidden = true;
+  photoResults.hidden = true;
+  photoItems.replaceChildren();
+  setPhotoStatus('Opening photo…');
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  const url = URL.createObjectURL(file);
+  photoUrl = url;
+  photoPreview.src = url;
+  try {
+    await photoPreview.decode();
+    if (url !== photoUrl) return;
+    photoReview.hidden = false;
+    scanPhoto.disabled = false;
+    setPhotoStatus('');
+  } catch {
+    if (url !== photoUrl) return;
+    photoPreview.removeAttribute('src');
+    URL.revokeObjectURL(url);
+    photoUrl = undefined;
+    setPhotoStatus('Could not open this photo. Try a JPEG, PNG, or WebP image.', true);
+  }
+}
+
+function showSuggestions(items) {
+  for (const { name, quantity } of items) {
+    const row = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = `${name} × ${quantity}`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn small';
+    button.textContent = 'Use item';
+    button.setAttribute('aria-label', `Use ${name}`);
+    button.addEventListener('click', () => {
+      form.elements.namedItem('name').value = name;
+      form.elements.namedItem('quantity').value = quantity;
+      form.elements.namedItem('name').focus();
+    });
+    row.append(label, button);
+    photoItems.append(row);
+  }
+  photoResults.hidden = items.length === 0;
+}
+
+takePhoto.addEventListener('click', () => cameraPhoto.click());
+choosePhoto.addEventListener('click', () => roomPhoto.click());
+cameraPhoto.addEventListener('change', selectPhoto);
+roomPhoto.addEventListener('change', selectPhoto);
+scanPhoto.addEventListener('click', async () => {
+  for (const button of [takePhoto, choosePhoto, scanPhoto]) button.disabled = true;
+  photoResults.hidden = true;
+  photoItems.replaceChildren();
+  setPhotoStatus('Finding items… The first scan downloads the detection model.');
+  try {
+    const items = await detectRoomItems(photoPreview);
+    showSuggestions(items);
+    setPhotoStatus(items.length ? 'Scan complete.' : 'No items found. Try another photo with a clearer view.');
+  } catch {
+    setPhotoStatus('Could not scan this photo. Check your internet connection and try again.', true);
+  } finally {
+    for (const button of [takePhoto, choosePhoto, scanPhoto]) button.disabled = false;
+  }
+});
 
 function showItem(item) {
   const row = rows.insertRow(0);

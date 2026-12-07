@@ -55,6 +55,17 @@ If you change the app, rebuild the demo with `npm run build:demo`. A test fails 
 - **Phone push (works with the browser closed)**: install the free [ntfy](https://ntfy.sh) app, subscribe to a hard-to-guess topic name, and enter it under *Settings*. The server sends the alerts.
 - **Webhook**: a Discord or Slack-compatible incoming webhook URL.
 
+## Room photo scanning
+
+On the **Household inventory** page, take a photo with a supported mobile browser
+or choose an existing photo, then select **Find items**. The detector suggests
+names and visible counts for common objects. Use a suggestion to fill in the
+item form and review it before saving.
+
+The browser downloads the TensorFlow.js libraries and COCO-SSD model on the
+first scan. It processes the photo locally and only sends the item details you
+choose to save to the server.
+
 ## Configuration
 
 | Env var | Default | Purpose |
