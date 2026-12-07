@@ -26,6 +26,7 @@ export function buildDemo() {
   const body = html
     .split('<body>')[1]
     .split('<script src="app.js">')[0]
+    .replace('    <a href="inventory.html">Household inventory</a>\n', '')
     .replace(
       '<main>',
       `<main>
