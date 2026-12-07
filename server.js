@@ -87,6 +87,17 @@ function maskKey(k) {
   return k ? `••••${k.slice(-4)}` : '';
 }
 
+function cleanInventoryItem(body) {
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const location = typeof body?.location === 'string' ? body.location.trim() : '';
+  const quantity = body?.quantity;
+
+  if (!name || name.length > 100) throw new Error('Enter an item name of 1 to 100 characters.');
+  if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Enter a positive whole number for quantity.');
+  if (location.length > 100) throw new Error('Location must be 100 characters or fewer.');
+  return { name, quantity, location };
+}
+
 function cleanHolding(b) {
   const h = { symbol: sym(b.symbol), shares: num(b.shares, 0), costBasis: num(b.costBasis, 0) };
   if (!h.symbol) throw new Error('symbol is required');
@@ -146,6 +157,26 @@ async function api(req, res, url) {
   }
 
   if (resource === 'state' && m === 'GET') return send(res, 200, state());
+
+  if (resource === 'inventory' && !id) {
+    if (m === 'GET') return send(res, 200, db.inventory);
+    if (m === 'POST') {
+      if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+        return send(res, 415, { error: 'Send inventory items as JSON.' });
+      }
+
+      const item = { id: Store.id(), ...cleanInventoryItem(await readBody(req)) };
+      db.inventory.push(item);
+      try {
+        store.flush();
+      } catch (err) {
+        db.inventory.pop();
+        console.error('Could not save inventory item:', err.message);
+        return send(res, 500, { error: 'Could not save the item. Try again.' });
+      }
+      return send(res, 201, item);
+    }
+  }
 
   const collections = {
     holdings: { list: 'holdings', clean: cleanHolding },

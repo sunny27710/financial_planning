@@ -1,0 +1,15 @@
+.inventory { max-width: 960px; padding-top: 32px; }
+.inventory h1 { margin: 0 0 20px; font-size: 30px; letter-spacing: -.02em; }
+.inventory h2 { margin: 0 0 12px; font-size: 18px; }
+.inventory-entry { padding: 20px; margin-bottom: 28px; }
+.inventory-form { grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr) minmax(0, 2fr) auto; margin-bottom: 0; }
+.inventory-form label { font-weight: 600; }
+.inventory-form .btn:disabled { opacity: .65; cursor: default; }
+.inventory-feedback { margin: 12px 0 0; }
+.inventory-feedback:empty { margin: 0; }
+.inventory td:first-child { font-weight: 600; }
+.inventory td { white-space: normal; overflow-wrap: anywhere; }
+
+@media (max-width: 620px) {
+  .inventory-form { grid-template-columns: 1fr; }
+}

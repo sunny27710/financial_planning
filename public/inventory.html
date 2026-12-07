@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Household Inventory</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="inventory.css" />
+  <script src="inventory.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="./">← Portfolio Tracker</a>
+  </header>
+  <main class="inventory">
+    <h1>Household inventory</h1>
+
+    <section class="card inventory-entry" aria-labelledby="addTitle">
+      <h2 id="addTitle">Add an item</h2>
+      <form id="inventoryForm" class="grid-form inventory-form">
+        <label>Item name<input name="name" required maxlength="100" placeholder="e.g. LED flashlight" /></label>
+        <label>Quantity<input name="quantity" type="number" required min="1" step="1" max="9007199254740991" value="1" /></label>
+        <label>Location (optional)<input name="location" maxlength="100" placeholder="e.g. Hall closet" /></label>
+        <button type="submit" class="btn primary" disabled>Add item</button>
+      </form>
+      <p id="inventoryStatus" class="inventory-feedback" role="status"></p>
+    </section>
+
+    <section aria-labelledby="itemsTitle">
+      <h2 id="itemsTitle">Saved items</h2>
+      <p id="inventoryMessage" class="muted" role="status">Loading inventory…</p>
+      <div id="inventoryTable" class="table-wrap" hidden>
+        <table aria-labelledby="itemsTitle">
+          <thead>
+            <tr><th scope="col">Item name</th><th scope="col">Quantity</th><th scope="col">Location</th></tr>
+          </thead>
+          <tbody id="inventoryRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

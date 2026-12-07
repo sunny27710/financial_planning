@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const DEFAULT_DB = {
+  inventory: [],         // { id, name, quantity, location }
   holdings: [],          // { id, symbol, shares, costBasis }
   priceAlerts: [],       // { id, symbol, direction: 'above'|'below', target, repeat, active, lastTriggeredAt }
   callRules: [],         // { id, symbol ('*' = every holding), minPremium, premiumBasis, minDte, maxDte, minOtmPct, minAnnualizedPct, requireContracts, active }
