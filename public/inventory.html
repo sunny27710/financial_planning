@@ -48,17 +48,30 @@
     </section>
 
     <section aria-labelledby="itemsTitle">
-      <h2 id="itemsTitle">Saved items</h2>
+      <h2 id="itemsTitle" tabindex="-1">Saved items</h2>
       <p id="inventoryMessage" class="muted" role="status">Loading inventory…</p>
+      <p id="deleteStatus" class="inventory-feedback up" role="status"></p>
       <div id="inventoryTable" class="table-wrap" hidden>
         <table aria-labelledby="itemsTitle">
           <thead>
-            <tr><th scope="col">Item name</th><th scope="col">Quantity</th><th scope="col">Location</th></tr>
+            <tr><th scope="col">Item name</th><th scope="col">Quantity</th><th scope="col">Location</th><th scope="col">Actions</th></tr>
           </thead>
           <tbody id="inventoryRows"></tbody>
         </table>
       </div>
     </section>
+
+    <dialog id="deleteDialog" class="card inventory-delete-dialog" aria-labelledby="deleteTitle" aria-describedby="deletePrompt">
+      <h2 id="deleteTitle">Delete item?</h2>
+      <p id="deletePrompt"></p>
+      <form id="deleteForm">
+        <p id="deleteError" class="inventory-feedback down" role="alert"></p>
+        <div class="inventory-delete-actions">
+          <button type="button" id="cancelDelete" class="btn" autofocus>Cancel</button>
+          <button type="submit" class="btn inventory-delete">Delete item</button>
+        </div>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>

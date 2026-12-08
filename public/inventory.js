@@ -6,6 +6,13 @@ const feedback = document.getElementById('inventoryStatus');
 const message = document.getElementById('inventoryMessage');
 const table = document.getElementById('inventoryTable');
 const rows = document.getElementById('inventoryRows');
+const deleteStatus = document.getElementById('deleteStatus');
+const deleteDialog = document.getElementById('deleteDialog');
+const deletePrompt = document.getElementById('deletePrompt');
+const deleteForm = document.getElementById('deleteForm');
+const deleteError = document.getElementById('deleteError');
+const cancelDelete = document.getElementById('cancelDelete');
+const confirmDelete = deleteForm.querySelector('[type="submit"]');
 const takePhoto = document.getElementById('takePhoto');
 const choosePhoto = document.getElementById('choosePhoto');
 const scanPhoto = document.getElementById('scanPhoto');
@@ -17,6 +24,7 @@ const photoPreview = document.getElementById('photoPreview');
 const photoResults = document.getElementById('photoResults');
 const photoItems = document.getElementById('photoItems');
 let photoUrl;
+let selectedItem;
 
 function setPhotoStatus(text, error = false) {
   photoStatus.textContent = text;
@@ -98,9 +106,59 @@ function showItem(item) {
   row.insertCell().textContent = item.name;
   row.insertCell().textContent = item.quantity;
   row.insertCell().textContent = item.location || '—';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn small inventory-delete';
+  button.textContent = 'Delete';
+  button.setAttribute('aria-label', `Delete ${item.name}`);
+  button.addEventListener('click', () => {
+    selectedItem = { item, row };
+    deleteStatus.textContent = '';
+    deleteError.textContent = '';
+    deletePrompt.textContent = `Remove “${item.name}” from the household inventory?`;
+    deleteDialog.showModal();
+  });
+  row.insertCell().append(button);
   table.hidden = false;
   message.hidden = true;
 }
+
+cancelDelete.addEventListener('click', () => deleteDialog.close());
+deleteDialog.addEventListener('cancel', (event) => {
+  if (confirmDelete.disabled) event.preventDefault();
+});
+
+deleteForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (confirmDelete.disabled) return;
+  const { item, row } = selectedItem;
+  confirmDelete.disabled = cancelDelete.disabled = true;
+  confirmDelete.textContent = 'Deleting…';
+  deleteError.textContent = '';
+  try {
+    const response = await fetch(`/api/inventory/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+    if (!response.ok && response.status !== 404) {
+      deleteError.textContent = 'Could not delete the item. Try again.';
+      return;
+    }
+
+    const adjacentRow = row.nextElementSibling || row.previousElementSibling;
+    deleteDialog.close();
+    row.remove();
+    table.hidden = rows.rows.length === 0;
+    message.hidden = !table.hidden;
+    deleteStatus.textContent = response.status === 404
+      ? `“${item.name}” is no longer in the inventory.`
+      : `Deleted “${item.name}”.`;
+    (adjacentRow?.querySelector('button') || document.getElementById('itemsTitle')).focus();
+  } catch {
+    deleteError.textContent = 'Could not confirm the deletion. Try again or reload the inventory.';
+  } finally {
+    confirmDelete.disabled = cancelDelete.disabled = false;
+    confirmDelete.textContent = 'Delete item';
+    if (deleteDialog.open) confirmDelete.focus();
+  }
+});
 
 async function loadInventory() {
   try {
