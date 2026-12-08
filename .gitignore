@@ -1,5 +1,7 @@
 node_modules/
 data/db.json
+data/debug-db.json
+data/debug-db.json.tmp
 .env
 # Private builds of the demo
 demo/private-*.html
