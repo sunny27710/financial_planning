@@ -55,16 +55,28 @@ If you change the app, rebuild the demo with `npm run build:demo`. A test fails 
 - **Phone push (works with the browser closed)**: install the free [ntfy](https://ntfy.sh) app, subscribe to a hard-to-guess topic name, and enter it under *Settings*. The server sends the alerts.
 - **Webhook**: a Discord or Slack-compatible incoming webhook URL.
 
-## Room photo scanning
+## Household inventory debug environment
+
+From the repository root, run `npm run debug` and open
+<http://127.0.0.1:3001/inventory.html>. The debug server listens only on your
+computer. If port 3001 is taken, set `PORT` to another port and use the URL
+printed at startup.
+
+You can add and delete items and try room photo scanning in the debug environment.
+It starts with an empty inventory and uses simulated market data. Changes persist
+in `data/debug-db.json` across restarts. To start over, stop the server with
+Ctrl+C and delete `data/debug-db.json` before running `npm run debug` again.
+
+### Room photo scanning
 
 On the **Household inventory** page, take a photo with a supported mobile browser
 or choose an existing photo, then select **Find items**. The detector suggests
 names and visible counts for common objects. Use a suggestion to fill in the
 item form and review it before saving.
 
-The browser downloads the TensorFlow.js libraries and COCO-SSD model on the
-first scan. It processes the photo locally and only sends the item details you
-choose to save to the server.
+The first scan needs an internet connection to download the TensorFlow.js
+libraries and COCO-SSD model. The browser processes the photo locally and only
+sends the item details you choose to save to the server.
 
 ## Configuration
 

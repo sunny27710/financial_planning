@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "debug": "node server.js --debug",
     "demo": "DATA_PROVIDER=mock node server.js",
     "test": "node --test",
     "build:demo": "node scripts/build-demo.mjs"

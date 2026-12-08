@@ -13,10 +13,13 @@ import { FinnhubProvider } from './src/providers/finnhub.js';
 import { sharesFromAmount, parsePortfolioCsv, holdingsFromRows } from './src/holdings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '127.0.0.1';
+const DEBUG = process.argv.includes('--debug');
+const PORT = Number(process.env.PORT || (DEBUG ? 3001 : 3000));
+const HOST = DEBUG ? '127.0.0.1' : process.env.HOST || '127.0.0.1';
 const PASSWORD = process.env.APP_PASSWORD || ''; // set this if you expose the app beyond localhost
-const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'data', 'db.json');
+const DB_FILE = DEBUG
+  ? path.join(__dirname, 'data', 'debug-db.json')
+  : process.env.DB_FILE || path.join(__dirname, 'data', 'db.json');
 
 const store = new Store(DB_FILE);
 const yahoo = new YahooProvider();
@@ -24,7 +27,7 @@ let finnhub = null;
 // Quotes come from Finnhub when an API key is set (Settings tab or FINNHUB_API_KEY), otherwise Yahoo.
 // Option chains always come from Yahoo.
 const provider =
-  process.env.DATA_PROVIDER === 'mock'
+  DEBUG || process.env.DATA_PROVIDER === 'mock'
     ? new MockProvider()
     : {
         get name() {
@@ -347,8 +350,13 @@ async function importPortfolioCsv(attempt = 1) {
 }
 
 server.listen(PORT, HOST, async () => {
-  console.log(`Portfolio tracker running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  (data: ${provider.name})`);
-  await importPortfolioCsv();
+  const address = `http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${server.address().port}`;
+  if (DEBUG) {
+    console.log(`Household inventory debug environment: ${address}/inventory.html`);
+  } else {
+    console.log(`Portfolio tracker running at ${address}  (data: ${provider.name})`);
+    await importPortfolioCsv();
+  }
   monitor.start();
 });
 
