@@ -86,9 +86,9 @@ refreshes every five seconds while visible and when you return to the page.
 3. Set `APP_ORIGIN` to the exact origin you open in the browser. Set
    `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the OAuth web client credentials.
 
-For a public deployment, serve the app behind an HTTPS reverse proxy and set
-`APP_ORIGIN` to that HTTPS origin. Set `APP_PASSWORD` to protect the portfolio.
-Household users can go directly to `/inventory.html` and use their own credentials.
+The [production setup](#production-deployment) derives `APP_ORIGIN` from your
+public hostname. Household users can go directly to `/inventory.html` and use
+their own credentials.
 
 ### Assign existing inventory items
 
@@ -116,6 +116,69 @@ item form and review it before saving.
 The first scan needs an internet connection to download the TensorFlow.js
 libraries and COCO-SSD model. The browser processes the photo locally and only
 sends the item details you choose to save to the server.
+
+## Production deployment
+
+Run the app on an always-on server with Docker and Docker Compose. The Compose
+setup runs one app instance and keeps its JSON database on a named volume.
+Caddy serves HTTPS, redirects HTTP to HTTPS, and renews certificates automatically.
+The app's port is private to the Compose network.
+
+Point your domain's DNS at the server and allow inbound TCP ports 80 and 443.
+From the project directory on the server, create a `.env` file readable only by
+your deployment user:
+
+```dotenv
+APP_DOMAIN=inventory.example.com
+APP_PASSWORD=replace-with-a-long-random-password
+```
+
+Use the hostname alone for `APP_DOMAIN`. To enable Google sign-in, add
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the same file and register
+`https://inventory.example.com/api/auth/google/callback` using your hostname.
+Set `FINNHUB_API_KEY` there if you use Finnhub for portfolio quotes.
+
+```bash
+docker compose up -d --build --wait
+```
+
+Open `https://inventory.example.com/inventory.html` to sign in to the household
+inventory. The portfolio at `https://inventory.example.com/` uses HTTP Basic
+authentication with any username and the configured `APP_PASSWORD`. A fresh
+deployment starts with an empty portfolio.
+
+### Back up and update
+
+Once the app has saved data, back up its database to a protected location off the
+server. The file contains account data and may contain notification credentials.
+
+```bash
+umask 077
+docker compose exec -T app cat /app/data/db.json > backup.json
+```
+
+To restore a backup or import an existing installation's `data/db.json`, stop
+the app first. Copy the file into the volume before starting the app again.
+
+```bash
+docker compose stop app
+docker compose run --rm --no-deps -T app sh -c \
+  'umask 077 && cat > /app/data/db.json.tmp && mv /app/data/db.json.tmp /app/data/db.json' < backup.json
+docker compose up -d --wait
+```
+
+To update, back up the database, check out the desired release, and refresh the
+images before restarting the stack:
+
+```bash
+docker compose pull caddy
+docker compose build --pull app
+docker compose up -d --wait
+```
+
+Keep the same Compose project name so it reuses the existing volumes. Keep a
+single app instance because its database and background alert monitor are local
+to that instance.
 
 ## Configuration
 
