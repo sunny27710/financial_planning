@@ -143,7 +143,14 @@ async function inventoryApi(req, res, url) {
   }
   if (!id && req.method === 'POST') {
     if (!isJson(req)) return send(res, 415, { error: 'Send inventory items as JSON.' });
-    const item = { id: Store.id(), ownerId: account.id, ...cleanInventoryItem(await readBody(req)) };
+    const fields = cleanInventoryItem(await readBody(req));
+    const item = {
+      id: Store.id(),
+      ownerId: account.id,
+      ...fields,
+      createdAt: new Date().toISOString(),
+      addedBy: account.email,
+    };
     items.push(item);
     try {
       store.flush();

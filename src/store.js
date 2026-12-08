@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const DEFAULT_DB = {
-  inventory: [],         // { id, ownerId, name, quantity, location }
+  inventory: [],         // { id, ownerId, name, quantity, location, createdAt, addedBy }
   accounts: [],          // { id, email, salt, key } or { id, email, googleId }
   holdings: [],          // { id, symbol, shares, costBasis }
   priceAlerts: [],       // { id, symbol, direction: 'above'|'below', target, repeat, active, lastTriggeredAt }
