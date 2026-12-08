@@ -20,6 +20,8 @@
 .inventory-delete { color: var(--down); }
 .inventory-delete:hover { background: var(--down-bg); }
 .inventory-delete-dialog { width: min(400px, calc(100% - 32px)); padding: 20px; color: var(--text); }
+.inventory-delete-dialog:not([open]) { display: none; }
+.inventory-delete-inline[open] { display: block; position: static; width: auto; margin: 0 0 12px; }
 .inventory-delete-dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .inventory-delete-dialog p { overflow-wrap: anywhere; }
 .inventory-delete-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }

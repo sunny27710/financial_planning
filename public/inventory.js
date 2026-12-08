@@ -13,6 +13,7 @@ const deleteForm = document.getElementById('deleteForm');
 const deleteError = document.getElementById('deleteError');
 const cancelDelete = document.getElementById('cancelDelete');
 const confirmDelete = deleteForm.querySelector('[type="submit"]');
+const supportsModal = typeof deleteDialog.showModal === 'function';
 const takePhoto = document.getElementById('takePhoto');
 const choosePhoto = document.getElementById('choosePhoto');
 const scanPhoto = document.getElementById('scanPhoto');
@@ -25,6 +26,8 @@ const photoResults = document.getElementById('photoResults');
 const photoItems = document.getElementById('photoItems');
 let photoUrl;
 let selectedItem;
+
+deleteDialog.classList.toggle('inventory-delete-inline', !supportsModal);
 
 function setPhotoStatus(text, error = false) {
   photoStatus.textContent = text;
@@ -112,20 +115,37 @@ function showItem(item) {
   button.textContent = 'Delete';
   button.setAttribute('aria-label', `Delete ${item.name}`);
   button.addEventListener('click', () => {
-    selectedItem = { item, row };
+    if (confirmDelete.disabled) return;
+    selectedItem = { item, row, button };
     deleteStatus.textContent = '';
     deleteError.textContent = '';
     deletePrompt.textContent = `Remove “${item.name}” from the household inventory?`;
-    deleteDialog.showModal();
+    if (supportsModal) {
+      deleteDialog.showModal();
+    } else {
+      deleteDialog.setAttribute('open', '');
+      cancelDelete.focus();
+    }
   });
   row.insertCell().append(button);
   table.hidden = false;
   message.hidden = true;
 }
 
-cancelDelete.addEventListener('click', () => deleteDialog.close());
+function closeDeleteDialog() {
+  if (supportsModal) deleteDialog.close();
+  else deleteDialog.removeAttribute('open');
+}
+
+cancelDelete.addEventListener('click', () => {
+  closeDeleteDialog();
+  selectedItem.button.focus();
+});
 deleteDialog.addEventListener('cancel', (event) => {
   if (confirmDelete.disabled) event.preventDefault();
+});
+deleteDialog.addEventListener('keydown', (event) => {
+  if (!supportsModal && event.key === 'Escape' && !cancelDelete.disabled) cancelDelete.click();
 });
 
 deleteForm.addEventListener('submit', async (event) => {
@@ -143,7 +163,7 @@ deleteForm.addEventListener('submit', async (event) => {
     }
 
     const adjacentRow = row.nextElementSibling || row.previousElementSibling;
-    deleteDialog.close();
+    closeDeleteDialog();
     row.remove();
     table.hidden = rows.rows.length === 0;
     message.hidden = !table.hidden;
@@ -156,7 +176,7 @@ deleteForm.addEventListener('submit', async (event) => {
   } finally {
     confirmDelete.disabled = cancelDelete.disabled = false;
     confirmDelete.textContent = 'Delete item';
-    if (deleteDialog.open) confirmDelete.focus();
+    if (deleteDialog.hasAttribute('open')) confirmDelete.focus();
   }
 });
 

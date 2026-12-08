@@ -51,6 +51,17 @@
       <h2 id="itemsTitle" tabindex="-1">Saved items</h2>
       <p id="inventoryMessage" class="muted" role="status">Loading inventory…</p>
       <p id="deleteStatus" class="inventory-feedback up" role="status"></p>
+      <dialog id="deleteDialog" class="card inventory-delete-dialog" role="dialog" aria-labelledby="deleteTitle" aria-describedby="deletePrompt">
+        <h2 id="deleteTitle">Delete item?</h2>
+        <p id="deletePrompt"></p>
+        <form id="deleteForm">
+          <p id="deleteError" class="inventory-feedback down" role="alert"></p>
+          <div class="inventory-delete-actions">
+            <button type="button" id="cancelDelete" class="btn" autofocus>Cancel</button>
+            <button type="submit" class="btn inventory-delete">Delete item</button>
+          </div>
+        </form>
+      </dialog>
       <div id="inventoryTable" class="table-wrap" hidden>
         <table aria-labelledby="itemsTitle">
           <thead>
@@ -61,17 +72,6 @@
       </div>
     </section>
 
-    <dialog id="deleteDialog" class="card inventory-delete-dialog" aria-labelledby="deleteTitle" aria-describedby="deletePrompt">
-      <h2 id="deleteTitle">Delete item?</h2>
-      <p id="deletePrompt"></p>
-      <form id="deleteForm">
-        <p id="deleteError" class="inventory-feedback down" role="alert"></p>
-        <div class="inventory-delete-actions">
-          <button type="button" id="cancelDelete" class="btn" autofocus>Cancel</button>
-          <button type="submit" class="btn inventory-delete">Delete item</button>
-        </div>
-      </form>
-    </dialog>
   </main>
 </body>
 </html>
