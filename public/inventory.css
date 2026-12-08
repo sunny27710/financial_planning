@@ -16,6 +16,13 @@
 .inventory-feedback:empty { margin: 0; }
 .inventory td:first-child { font-weight: 600; }
 .inventory td { white-space: normal; overflow-wrap: anywhere; }
+#deleteStatus:not(:empty) { margin: 0 0 12px; }
+.inventory-delete { color: var(--down); }
+.inventory-delete:hover { background: var(--down-bg); }
+.inventory-delete-dialog { width: min(400px, calc(100% - 32px)); padding: 20px; color: var(--text); }
+.inventory-delete-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.inventory-delete-dialog p { overflow-wrap: anywhere; }
+.inventory-delete-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 620px) {
   .inventory-form, .photo-review:not([hidden]) { grid-template-columns: 1fr; }

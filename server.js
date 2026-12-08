@@ -178,6 +178,21 @@ async function api(req, res, url) {
     }
   }
 
+  if (resource === 'inventory' && id && parts.length === 3 && m === 'DELETE') {
+    const index = db.inventory.findIndex((item) => item.id === id);
+    if (index < 0) return send(res, 404, { error: 'Item not found.' });
+
+    const [item] = db.inventory.splice(index, 1);
+    try {
+      store.flush();
+    } catch (err) {
+      db.inventory.splice(index, 0, item);
+      console.error('Could not delete inventory item:', err.message);
+      return send(res, 500, { error: 'Could not delete the item. Try again.' });
+    }
+    return send(res, 200, item);
+  }
+
   const collections = {
     holdings: { list: 'holdings', clean: cleanHolding },
     'price-alerts': { list: 'priceAlerts', clean: cleanPriceAlert },
