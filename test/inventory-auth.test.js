@@ -85,15 +85,23 @@ test('email accounts persist and only their owners can list and delete inventory
     const other = cookie(second);
 
     assert.deepEqual(await (await request('/api/inventory', { session: owner })).json(), []);
-    const item = { name: 'Desk', quantity: 1, location: 'Office', ownerId: 'ignored' };
+    const item = {
+      name: 'Desk', quantity: 1, location: 'Office', ownerId: 'ignored',
+      createdAt: '2000-01-01T00:00:00.000Z', addedBy: 'other@example.test',
+    };
     const add = (requestOrigin) => request('/api/inventory', {
       method: 'POST', body: item, session: owner, requestOrigin,
     });
     assert.equal((await add('https://other.example.test')).status, 403);
+    const beforeSave = Date.now();
     const created = await add();
     assert.equal(created.status, 201);
     const saved = await created.json();
     assert.equal(saved.ownerId, account.id);
+    assert.equal(saved.addedBy, account.email);
+    const timestamp = new Date(saved.createdAt);
+    assert.equal(saved.createdAt, timestamp.toISOString());
+    assert.ok(timestamp.getTime() >= beforeSave && timestamp.getTime() <= Date.now());
     assert.deepEqual(await (await request('/api/inventory', { session: other })).json(), []);
     const route = `/api/inventory/${saved.id}`;
     assert.equal((await request(route, { method: 'DELETE', session: other })).status, 404);

@@ -110,11 +110,24 @@ scanPhoto.addEventListener('click', async () => {
   }
 });
 
+const addedDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 function showItem(item) {
   const row = rows.insertRow(0);
   row.insertCell().textContent = item.name;
   row.insertCell().textContent = item.quantity;
   row.insertCell().textContent = item.location || '—';
+  const dateCell = row.insertCell();
+  const timestamp = Date.parse(item.createdAt);
+  if (Number.isFinite(timestamp)) {
+    const time = document.createElement('time');
+    time.dateTime = item.createdAt;
+    time.textContent = addedDateFormat.format(timestamp);
+    dateCell.append(time);
+  } else {
+    dateCell.textContent = 'Unknown';
+  }
+  row.insertCell().textContent = item.addedBy || 'Unknown';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn small inventory-delete';
