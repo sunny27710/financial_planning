@@ -14,6 +14,11 @@
 .photo-results li:last-child { border-bottom: 0; }
 .inventory-feedback { margin: 12px 0 0; }
 .inventory-feedback:empty { margin: 0; }
+.sign-out-error:not(:empty) { padding: 0 20px; }
+.household-members { margin: 8px 0 12px; padding-left: 20px; overflow-wrap: anywhere; }
+.household-invite:not([hidden]) { margin-top: 12px; }
+.household-invite-form { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 0; }
+#joinEmail { overflow-wrap: anywhere; }
 .inventory td:first-child { font-weight: 600; }
 .inventory td { white-space: normal; overflow-wrap: anywhere; }
 #deleteStatus:not(:empty) { margin: 0 0 12px; }
@@ -25,7 +30,7 @@
 .inventory-delete-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 @media (max-width: 620px) {
-  .inventory-form, .photo-review:not([hidden]) { grid-template-columns: 1fr; }
+  .inventory-form, .household-invite-form, .photo-review:not([hidden]) { grid-template-columns: 1fr; }
 }
 
 .inventory-account:not([hidden]) {

@@ -16,9 +16,11 @@
       <button id="signOut" class="btn small" type="button">Sign out</button>
     </div>
   </header>
+  <p id="signOutError" class="down inventory-feedback sign-out-error" role="alert"></p>
   <main id="accountPage" class="inventory-sign-in">
     <h1>Household inventory</h1>
     <p id="sessionStatus" class="muted" role="status">Checking your session…</p>
+    <p id="inviteSignIn" class="muted" hidden>Sign in or create an account to accept your household invite.</p>
     <section id="authCard" class="card auth-card" aria-labelledby="authTitle" hidden>
       <h2 id="authTitle" tabindex="-1">Sign in</h2>
       <p id="authDescription" class="muted">Sign in to view and manage your saved items.</p>
@@ -43,9 +45,39 @@
     </section>
   </main>
 
+  <main id="joinPage" class="inventory-sign-in" hidden>
+    <section class="card auth-card" aria-labelledby="joinTitle">
+      <h1 id="joinTitle" tabindex="-1">Join a household</h1>
+      <p>Accept this invite as <strong id="joinEmail"></strong> to view, add, and delete items in the shared inventory.</p>
+      <div class="photo-actions">
+        <button id="joinHousehold" class="btn primary" type="button">Accept invite</button>
+        <button id="dismissInvite" class="btn" type="button">Skip invite</button>
+      </div>
+      <p id="joinError" class="down inventory-feedback" role="alert"></p>
+    </section>
+  </main>
+
   <main id="inventoryPage" class="inventory" hidden>
     <h1 id="inventoryTitle" tabindex="-1">Household inventory</h1>
-    <p id="signOutError" class="down inventory-feedback" role="alert"></p>
+
+    <section class="card inventory-entry" aria-labelledby="householdTitle">
+      <h2 id="householdTitle">Household members</h2>
+      <p id="householdRole" class="hint" aria-live="polite">Loading household…</p>
+      <ul id="householdMembers" class="household-members" aria-label="Invited members" hidden></ul>
+      <div id="householdInvites" hidden>
+        <button id="createInvite" class="btn" type="button">Create invite link</button>
+        <div id="inviteLinkGroup" class="household-invite" hidden>
+          <p class="hint" id="inviteHint">Share this link privately. It can be used once and expires in 7 days.</p>
+          <div class="grid-form household-invite-form">
+            <label>Invite link
+              <input id="inviteLink" type="url" readonly aria-describedby="inviteHint" />
+            </label>
+            <button id="copyInvite" class="btn primary" type="button">Copy link</button>
+          </div>
+        </div>
+        <p id="inviteFeedback" class="inventory-feedback" role="status"></p>
+      </div>
+    </section>
 
     <section class="card inventory-entry" aria-labelledby="scanTitle">
       <h2 id="scanTitle">Scan a room photo</h2>

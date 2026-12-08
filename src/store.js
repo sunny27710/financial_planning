@@ -4,8 +4,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const DEFAULT_DB = {
-  inventory: [],         // { id, ownerId, name, quantity, location }
-  accounts: [],          // { id, email, salt, key } or { id, email, googleId }
+  inventory: [],         // { id, householdId, name, quantity, location }; legacy items may use ownerId
+  accounts: [],          // { id, email, salt, key } or { id, email, googleId }; members have a householdId
+  householdInvitations: [], // { digest, householdId, expires }
   holdings: [],          // { id, symbol, shares, costBasis }
   priceAlerts: [],       // { id, symbol, direction: 'above'|'below', target, repeat, active, lastTriggeredAt }
   callRules: [],         // { id, symbol ('*' = every holding), minPremium, premiumBasis, minDte, maxDte, minOtmPct, minAnnualizedPct, requireContracts, active }
