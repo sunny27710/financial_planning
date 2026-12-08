@@ -26,6 +26,15 @@ const photoItems = document.getElementById('photoItems');
 let photoUrl;
 let selectedItem;
 
+async function inventoryFetch(url, options) {
+  const response = await fetch(url, options);
+  if (response.status === 401) {
+    location.replace('/inventory.html');
+    throw new Error('Your session has expired.');
+  }
+  return response;
+}
+
 function setPhotoStatus(text, error = false) {
   photoStatus.textContent = text;
   photoStatus.className = `inventory-feedback ${error ? 'down' : 'muted'}`;
@@ -136,7 +145,7 @@ deleteForm.addEventListener('submit', async (event) => {
   confirmDelete.textContent = 'Deleting…';
   deleteError.textContent = '';
   try {
-    const response = await fetch(`/api/inventory/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+    const response = await inventoryFetch(`/api/inventory/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
     if (!response.ok && response.status !== 404) {
       deleteError.textContent = 'Could not delete the item. Try again.';
       return;
@@ -160,9 +169,9 @@ deleteForm.addEventListener('submit', async (event) => {
   }
 });
 
-async function loadInventory() {
+export async function loadInventory() {
   try {
-    const response = await fetch('/api/inventory');
+    const response = await inventoryFetch('/api/inventory');
     if (!response.ok) throw new Error();
     const items = await response.json();
     message.textContent = 'No items yet. Add your first item above.';
@@ -187,7 +196,7 @@ form.addEventListener('submit', async (event) => {
   feedback.className = 'inventory-feedback muted';
   feedback.textContent = 'Saving…';
   try {
-    const response = await fetch('/api/inventory', {
+    const response = await inventoryFetch('/api/inventory', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(item),
@@ -210,5 +219,3 @@ form.addEventListener('submit', async (event) => {
     submit.disabled = false;
   }
 });
-
-loadInventory();

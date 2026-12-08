@@ -5,11 +5,12 @@ A self-hosted web app that tracks your stock portfolio in real time and alerts y
 1. **A stock hits a price target**: above or below a price, as a one-shot or repeating alert.
 2. **A covered call pays enough**: a call option on a stock you own has a premium above your threshold, with filters for days to expiry, % out of the money and annualized yield.
 
-It has no dependencies. You only need Node.js 18.17 or newer.
+The server requires Node.js 18.17 or newer.
 
 ## Quick start
 
 ```bash
+npm ci
 npm start
 ```
 
@@ -55,17 +56,47 @@ If you change the app, rebuild the demo with `npm run build:demo`. A test fails 
 - **Phone push (works with the browser closed)**: install the free [ntfy](https://ntfy.sh) app, subscribe to a hard-to-guess topic name, and enter it under *Settings*. The server sends the alerts.
 - **Webhook**: a Discord or Slack-compatible incoming webhook URL.
 
-## Household inventory debug environment
+## Household inventory accounts
 
-From the repository root, run `npm run debug` and open
-<http://127.0.0.1:3001/inventory.html>. The debug server listens only on your
-computer. If port 3001 is taken, set `PORT` to another port and use the URL
-printed at startup.
+Open **Household inventory** from the portfolio dashboard or go directly to
+`/inventory.html`. Select **Create an account** to sign up with an email address
+and a password of at least 12 characters. You can also select **Continue with Google**
+when Google sign-in is configured. Each account has its own saved inventory.
 
-You can add and delete items and try room photo scanning in the debug environment.
-It starts with an empty inventory and uses simulated market data. Changes persist
-in `data/debug-db.json` across restarts. To start over, stop the server with
-Ctrl+C and delete `data/debug-db.json` before running `npm run debug` again.
+Email and password accounts use the email address as a username. Google accounts
+are identified by the Google account ID. Using the same address with both methods
+creates two distinct inventories. Sign in with the method you used to create your
+account to see its items. A server restart ends active sessions.
+
+### Enable Google sign-in
+
+1. Create a **Web application** OAuth client in Google Cloud and configure its
+   consent screen. If the OAuth app is in testing mode, add the intended Google
+   accounts as test users.
+2. Register `<APP_ORIGIN>/api/auth/google/callback` as an authorized redirect URI,
+   for example `http://localhost:3000/api/auth/google/callback` for local use.
+3. Set `APP_ORIGIN` to the exact origin you open in the browser. Set
+   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the OAuth web client credentials.
+
+For a public deployment, serve the app behind an HTTPS reverse proxy and set
+`APP_ORIGIN` to that HTTPS origin. Set `APP_PASSWORD` to protect the portfolio.
+Household users can go directly to `/inventory.html` and use their own credentials.
+
+### Assign existing inventory items
+
+Items saved before accounts were introduced stay in the database. To give those
+items to their owner, have them create an account, then stop the server and back
+up the database file. In the JSON file, find the intended account's `id` in
+`accounts` and set `ownerId` to that ID on each relevant entry in `inventory`.
+Restart the server and sign in to that account to see the assigned items.
+
+### Local debug environment
+
+Run `npm run debug` and open <http://127.0.0.1:3001/inventory.html>. The debug
+server listens only on your computer and uses simulated market data. If port
+3001 is taken, set `PORT` to another port and use the URL printed at startup.
+Debug accounts and items persist in `data/debug-db.json`. To start over, stop
+the debug server and delete that file before restarting it.
 
 ### Room photo scanning
 
@@ -84,9 +115,12 @@ sends the item details you choose to save to the server.
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
 | `HOST` | `127.0.0.1` | Bind address. Use `0.0.0.0` to reach it from other devices |
-| `APP_PASSWORD` | – | Turns on HTTP basic auth (any username). **Set this if you bind beyond localhost.** |
+| `APP_PASSWORD` | – | Turns on HTTP basic auth for the portfolio (any username). **Set this if you bind beyond localhost.** |
+| `APP_ORIGIN` | – | Exact browser origin for household accounts. Local HTTP works by default on loopback. Set this for Google sign-in or a public HTTPS deployment. |
+| `GOOGLE_CLIENT_ID` | – | Google OAuth web client ID |
+| `GOOGLE_CLIENT_SECRET` | – | Google OAuth web client secret |
 | `DATA_PROVIDER` | `yahoo` | `yahoo` for real data, `mock` for simulated data |
-| `DB_FILE` | `data/db.json` | Where holdings, alerts and settings are stored |
+| `DB_FILE` | `data/db.json` | Where accounts, inventory, holdings, alerts and settings are stored |
 
 Polling intervals, the cooldown and the notification channels can be changed in the *Settings* tab.
 

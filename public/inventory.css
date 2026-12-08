@@ -27,3 +27,46 @@
 @media (max-width: 620px) {
   .inventory-form, .photo-review:not([hidden]) { grid-template-columns: 1fr; }
 }
+
+.inventory-account:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-left: auto;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.inventory-sign-in { max-width: 480px; padding-top: clamp(36px, 8vh, 80px); }
+.inventory-sign-in h1 { font-size: 32px; letter-spacing: -.035em; margin: 0 0 20px; }
+.auth-card { padding: clamp(20px, 5vw, 32px); }
+.auth-card h2 { font-size: 22px; margin: 0 0 6px; }
+.auth-card h2 + p { margin: 0 0 20px; }
+.auth-google:not([hidden]) { display: block; text-align: center; text-decoration: none; }
+.auth-divider:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
+.auth-form { grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+.auth-form label { color: var(--text); font-weight: 600; }
+.auth-form button:disabled { opacity: .65; cursor: default; }
+.auth-form .hint { margin: -8px 0 0; }
+.auth-switch { margin: 20px 0 0; text-align: center; color: var(--muted); }
+.auth-switch button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-switch button:hover { text-decoration: underline; }

@@ -4,7 +4,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const DEFAULT_DB = {
-  inventory: [],         // { id, name, quantity, location }
+  inventory: [],         // { id, ownerId, name, quantity, location }
+  accounts: [],          // { id, email, salt, key } or { id, email, googleId }
   holdings: [],          // { id, symbol, shares, costBasis }
   priceAlerts: [],       // { id, symbol, direction: 'above'|'below', target, repeat, active, lastTriggeredAt }
   callRules: [],         // { id, symbol ('*' = every holding), minPremium, premiumBasis, minDte, maxDte, minOtmPct, minAnnualizedPct, requireContracts, active }
@@ -49,7 +50,8 @@ export class Store {
     if (!this.file) return;
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.db, null, 2));
+    fs.writeFileSync(tmp, JSON.stringify(this.db, null, 2), { mode: 0o600 });
+    fs.chmodSync(tmp, 0o600);
     fs.renameSync(tmp, this.file);
   }
 }
