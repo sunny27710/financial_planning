@@ -1,10 +1,11 @@
 // Portfolio tracker server: REST API + Server-Sent Events + static frontend.
-// Zero dependencies — just Node 18.17+.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './src/store.js';
+import { configureInventoryAuth } from './src/inventory-auth.js';
+import { isJson, readBody, send } from './src/http.js';
 import { Notifier } from './src/notifier.js';
 import { Monitor } from './src/monitor.js';
 import { YahooProvider } from './src/providers/yahoo.js';
@@ -22,6 +23,7 @@ const DB_FILE = DEBUG
   : process.env.DB_FILE || path.join(__dirname, 'data', 'db.json');
 
 const store = new Store(DB_FILE);
+const inventoryAuth = configureInventoryAuth(store);
 const yahoo = new YahooProvider();
 let finnhub = null;
 // Quotes come from Finnhub when an API key is set (Settings tab or FINNHUB_API_KEY), otherwise Yahoo.
@@ -57,20 +59,6 @@ const monitor = new Monitor({ store, provider, notifier, broadcast });
 // ---------- helpers ----------
 const sym = (s) => String(s || '').trim().toUpperCase().replace(/[^A-Z0-9.\-^=*]/g, '');
 const num = (v, d = null) => (v === '' || v == null || !Number.isFinite(Number(v)) ? d : Number(v));
-
-function send(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(body));
-}
-
-async function readBody(req) {
-  let raw = '';
-  for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > 1e6) throw new Error('body too large');
-  }
-  return raw ? JSON.parse(raw) : {};
-}
 
 function state() {
   return {
@@ -140,6 +128,49 @@ function cleanCallRule(b, prev = {}) {
   return r;
 }
 
+async function inventoryApi(req, res, url) {
+  res.setHeader('Cache-Control', 'no-store');
+  const account = inventoryAuth.accountFor(req);
+  if (!account) return send(res, 401, { error: 'Sign in to access your inventory.' });
+  if (req.method !== 'GET' && !inventoryAuth.sameOrigin(req)) {
+    return send(res, 403, { error: 'Request origin is not allowed.' });
+  }
+
+  const items = store.db.inventory;
+  const id = url.pathname.split('/')[3];
+  if (!id && req.method === 'GET') {
+    return send(res, 200, items.filter((item) => item.ownerId === account.id));
+  }
+  if (!id && req.method === 'POST') {
+    if (!isJson(req)) return send(res, 415, { error: 'Send inventory items as JSON.' });
+    const item = { id: Store.id(), ownerId: account.id, ...cleanInventoryItem(await readBody(req)) };
+    items.push(item);
+    try {
+      store.flush();
+    } catch (err) {
+      items.pop();
+      console.error('Could not save inventory item:', err.message);
+      return send(res, 500, { error: 'Could not save the item. Try again.' });
+    }
+    return send(res, 201, item);
+  }
+  if (id && req.method === 'DELETE') {
+    const index = items.findIndex((item) => item.id === id && item.ownerId === account.id);
+    if (index < 0) return send(res, 404, { error: 'Item not found.' });
+
+    const [item] = items.splice(index, 1);
+    try {
+      store.flush();
+    } catch (err) {
+      items.splice(index, 0, item);
+      console.error('Could not delete inventory item:', err.message);
+      return send(res, 500, { error: 'Could not delete the item. Try again.' });
+    }
+    return send(res, 200, item);
+  }
+  return send(res, 404, { error: 'Not found.' });
+}
+
 // ---------- routes ----------
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', resource, id?, action?]
@@ -160,41 +191,6 @@ async function api(req, res, url) {
   }
 
   if (resource === 'state' && m === 'GET') return send(res, 200, state());
-
-  if (resource === 'inventory' && !id) {
-    if (m === 'GET') return send(res, 200, db.inventory);
-    if (m === 'POST') {
-      if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-        return send(res, 415, { error: 'Send inventory items as JSON.' });
-      }
-
-      const item = { id: Store.id(), ...cleanInventoryItem(await readBody(req)) };
-      db.inventory.push(item);
-      try {
-        store.flush();
-      } catch (err) {
-        db.inventory.pop();
-        console.error('Could not save inventory item:', err.message);
-        return send(res, 500, { error: 'Could not save the item. Try again.' });
-      }
-      return send(res, 201, item);
-    }
-  }
-
-  if (resource === 'inventory' && id && parts.length === 3 && m === 'DELETE') {
-    const index = db.inventory.findIndex((item) => item.id === id);
-    if (index < 0) return send(res, 404, { error: 'Item not found.' });
-
-    const [item] = db.inventory.splice(index, 1);
-    try {
-      store.flush();
-    } catch (err) {
-      db.inventory.splice(index, 0, item);
-      console.error('Could not delete inventory item:', err.message);
-      return send(res, 500, { error: 'Could not delete the item. Try again.' });
-    }
-    return send(res, 200, item);
-  }
 
   const collections = {
     holdings: { list: 'holdings', clean: cleanHolding },
@@ -305,13 +301,19 @@ function authorized(req) {
   return pass === PASSWORD;
 }
 
+const inventoryAssets = new Set([
+  '/inventory.html', '/inventory.css', '/inventory-auth.js', '/inventory.js', '/room-detector.js', '/styles.css',
+]);
 const server = http.createServer(async (req, res) => {
-  if (!authorized(req)) {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Portfolio"' });
-    return res.end('Authentication required');
-  }
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname.startsWith('/api/auth/')) return await inventoryAuth.handle(req, res, url);
+    if (/^\/api\/inventory(?:\/[^/]+)?$/.test(url.pathname)) return await inventoryApi(req, res, url);
+    if (inventoryAssets.has(url.pathname)) return serveStatic(req, res, url);
+    if (!authorized(req)) {
+      res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Portfolio"' });
+      return res.end('Authentication required');
+    }
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(req, res, url);
   } catch (err) {
