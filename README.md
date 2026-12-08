@@ -61,12 +61,20 @@ If you change the app, rebuild the demo with `npm run build:demo`. A test fails 
 Open **Household inventory** from the portfolio dashboard or go directly to
 `/inventory.html`. Select **Create an account** to sign up with an email address
 and a password of at least 12 characters. You can also select **Continue with Google**
-when Google sign-in is configured. Each account has its own saved inventory.
+when Google sign-in is configured.
 
 Email and password accounts use the email address as a username. Google accounts
 are identified by the Google account ID. Using the same address with both methods
-creates two distinct inventories. Sign in with the method you used to create your
-account to see its items. A server restart ends active sessions.
+creates two distinct accounts. A server restart ends active sessions.
+
+Each new account starts as the head of its own household. Under **Household members**,
+select **Create invite link** and share the link privately with the person you want
+to add. Each link can be used once and expires after seven days. The recipient opens
+the link, signs in or creates an account, and selects **Accept invite**. An account
+with existing items or members needs to use a separate account to join.
+
+All members can add and delete items in the shared inventory. An open inventory
+refreshes every five seconds while visible and when you return to the page.
 
 ### Enable Google sign-in
 
@@ -87,8 +95,8 @@ Household users can go directly to `/inventory.html` and use their own credentia
 Items saved before accounts were introduced stay in the database. To give those
 items to their owner, have them create an account, then stop the server and back
 up the database file. In the JSON file, find the intended account's `id` in
-`accounts` and set `ownerId` to that ID on each relevant entry in `inventory`.
-Restart the server and sign in to that account to see the assigned items.
+`accounts` and set `householdId` to the head of household's account ID on each
+relevant entry in `inventory`. Restart the server to see the assigned items.
 
 ### Local debug environment
 

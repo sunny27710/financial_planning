@@ -1,4 +1,5 @@
 import { loadInventory } from './inventory.js';
+import { loadHousehold, showPendingInvite } from './inventory-household.js';
 
 const byId = (id) => document.getElementById(id);
 const form = byId('authForm');
@@ -13,8 +14,14 @@ function showInventory(account) {
   byId('accountEmail').textContent = account.email;
   byId('accountPage').hidden = true;
   byId('inventoryAccount').hidden = false;
+  if (showPendingInvite(account)) return;
   byId('inventoryPage').hidden = false;
   loadInventory();
+  loadHousehold();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadHousehold();
+  });
+  byId('inventoryTitle').focus();
 }
 
 authMode.addEventListener('click', () => {
@@ -53,7 +60,6 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     showInventory(result.account);
-    byId('inventoryTitle').focus();
   } catch {
     authError.textContent = 'Could not connect. Try again.';
   } finally {

@@ -25,6 +25,10 @@ const photoResults = document.getElementById('photoResults');
 const photoItems = document.getElementById('photoItems');
 let photoUrl;
 let selectedItem;
+const itemRows = new Map();
+let refreshing = false;
+let saving = false;
+let revision = 0;
 
 async function inventoryFetch(url, options) {
   const response = await fetch(url, options);
@@ -112,6 +116,7 @@ scanPhoto.addEventListener('click', async () => {
 
 function showItem(item) {
   const row = rows.insertRow(0);
+  itemRows.set(item.id, row);
   row.insertCell().textContent = item.name;
   row.insertCell().textContent = item.quantity;
   row.insertCell().textContent = item.location || '—';
@@ -128,8 +133,11 @@ function showItem(item) {
     deleteDialog.showModal();
   });
   row.insertCell().append(button);
-  table.hidden = false;
-  message.hidden = true;
+}
+
+function updateInventoryVisibility() {
+  table.hidden = itemRows.size === 0;
+  message.hidden = !table.hidden;
 }
 
 cancelDelete.addEventListener('click', () => deleteDialog.close());
@@ -141,6 +149,7 @@ deleteForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (confirmDelete.disabled) return;
   const { item, row } = selectedItem;
+  revision++;
   confirmDelete.disabled = cancelDelete.disabled = true;
   confirmDelete.textContent = 'Deleting…';
   deleteError.textContent = '';
@@ -154,8 +163,8 @@ deleteForm.addEventListener('submit', async (event) => {
     const adjacentRow = row.nextElementSibling || row.previousElementSibling;
     deleteDialog.close();
     row.remove();
-    table.hidden = rows.rows.length === 0;
-    message.hidden = !table.hidden;
+    itemRows.delete(item.id);
+    updateInventoryVisibility();
     deleteStatus.textContent = response.status === 404
       ? `“${item.name}” is no longer in the inventory.`
       : `Deleted “${item.name}”.`;
@@ -169,17 +178,41 @@ deleteForm.addEventListener('submit', async (event) => {
   }
 });
 
-export async function loadInventory() {
+async function refreshInventory() {
+  if (document.hidden || refreshing || saving || deleteDialog.open) return;
+  refreshing = true;
+  const refreshRevision = revision;
   try {
     const response = await inventoryFetch('/api/inventory');
     if (!response.ok) throw new Error();
     const items = await response.json();
-    message.textContent = 'No items yet. Add your first item above.';
-    items.forEach(showItem);
+    if (refreshRevision !== revision || deleteDialog.open) return;
+
+    const ids = new Set(items.map(({ id }) => id));
+    for (const [id, row] of itemRows) {
+      if (ids.has(id)) continue;
+      const hadFocus = row.contains(document.activeElement);
+      row.remove();
+      itemRows.delete(id);
+      if (hadFocus) document.getElementById('itemsTitle').focus();
+    }
+    for (const item of items) {
+      if (!itemRows.has(item.id)) showItem(item);
+    }
+    if (submit.disabled) message.textContent = 'No items yet. Add your first item above.';
+    updateInventoryVisibility();
     submit.disabled = false;
   } catch {
-    message.textContent = 'Could not load your inventory. Reload the page to try again.';
+    if (submit.disabled && !saving) message.textContent = 'Could not load your inventory. Retrying…';
+  } finally {
+    refreshing = false;
   }
+}
+
+export function loadInventory() {
+  refreshInventory();
+  setInterval(refreshInventory, 5000);
+  document.addEventListener('visibilitychange', refreshInventory);
 }
 
 form.addEventListener('submit', async (event) => {
@@ -192,7 +225,8 @@ form.addEventListener('submit', async (event) => {
     location: data.get('location'),
   };
 
-  submit.disabled = true;
+  revision++;
+  saving = submit.disabled = true;
   feedback.className = 'inventory-feedback muted';
   feedback.textContent = 'Saving…';
   try {
@@ -208,6 +242,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     showItem(result);
+    updateInventoryVisibility();
     form.reset();
     form.elements.namedItem('name').focus();
     feedback.className = 'inventory-feedback up';
@@ -216,6 +251,6 @@ form.addEventListener('submit', async (event) => {
     feedback.className = 'inventory-feedback down';
     feedback.textContent = 'Could not confirm the save. Reload your inventory to check.';
   } finally {
-    submit.disabled = false;
+    saving = submit.disabled = false;
   }
 });

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './src/store.js';
 import { configureInventoryAuth } from './src/inventory-auth.js';
+import { configureHousehold, householdId, itemHouseholdId } from './src/household.js';
 import { isJson, readBody, send } from './src/http.js';
 import { Notifier } from './src/notifier.js';
 import { Monitor } from './src/monitor.js';
@@ -24,6 +25,7 @@ const DB_FILE = DEBUG
 
 const store = new Store(DB_FILE);
 const inventoryAuth = configureInventoryAuth(store);
+const householdApi = configureHousehold(store, inventoryAuth);
 const yahoo = new YahooProvider();
 let finnhub = null;
 // Quotes come from Finnhub when an API key is set (Settings tab or FINNHUB_API_KEY), otherwise Yahoo.
@@ -137,13 +139,18 @@ async function inventoryApi(req, res, url) {
   }
 
   const items = store.db.inventory;
+  const house = householdId(account);
   const id = url.pathname.split('/')[3];
   if (!id && req.method === 'GET') {
-    return send(res, 200, items.filter((item) => item.ownerId === account.id));
+    return send(res, 200, items.filter((item) => itemHouseholdId(item) === house));
   }
   if (!id && req.method === 'POST') {
     if (!isJson(req)) return send(res, 415, { error: 'Send inventory items as JSON.' });
-    const item = { id: Store.id(), ownerId: account.id, ...cleanInventoryItem(await readBody(req)) };
+    const fields = cleanInventoryItem(await readBody(req));
+    if (householdId(account) !== house) {
+      return send(res, 409, { error: 'Your household has changed. Reload the inventory and try again.' });
+    }
+    const item = { id: Store.id(), householdId: house, ...fields };
     items.push(item);
     try {
       store.flush();
@@ -155,7 +162,7 @@ async function inventoryApi(req, res, url) {
     return send(res, 201, item);
   }
   if (id && req.method === 'DELETE') {
-    const index = items.findIndex((item) => item.id === id && item.ownerId === account.id);
+    const index = items.findIndex((item) => item.id === id && itemHouseholdId(item) === house);
     if (index < 0) return send(res, 404, { error: 'Item not found.' });
 
     const [item] = items.splice(index, 1);
@@ -302,12 +309,16 @@ function authorized(req) {
 }
 
 const inventoryAssets = new Set([
-  '/inventory.html', '/inventory.css', '/inventory-auth.js', '/inventory.js', '/room-detector.js', '/styles.css',
+  '/inventory.html', '/inventory.css', '/inventory-auth.js', '/inventory.js', '/inventory-household.js',
+  '/room-detector.js', '/styles.css',
 ]);
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/api/auth/')) return await inventoryAuth.handle(req, res, url);
+    if (url.pathname === '/api/household' || url.pathname.startsWith('/api/household/')) {
+      return await householdApi(req, res, url);
+    }
     if (/^\/api\/inventory(?:\/[^/]+)?$/.test(url.pathname)) return await inventoryApi(req, res, url);
     if (inventoryAssets.has(url.pathname)) return serveStatic(req, res, url);
     if (!authorized(req)) {
